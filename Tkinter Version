@@ -1,0 +1,120 @@
+import random
+import time
+import os
+import tkinter as tk
+from tkinter import messagebox
+
+HIGH_SCORE_FILE = "highscore.txt"
+
+
+# -------- High Score --------
+def load_high_score():
+    if not os.path.exists(HIGH_SCORE_FILE):
+        return 0
+    with open(HIGH_SCORE_FILE, "r") as f:
+        return int(f.read())
+
+
+def save_high_score(score):
+    with open(HIGH_SCORE_FILE, "w") as f:
+        f.write(str(score))
+
+
+# -------- Game Class --------
+class GuessGame:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Number Guessing Game")
+        self.root.geometry("400x400")
+
+        self.high_score = load_high_score()
+
+        # UI Elements
+        self.title = tk.Label(root, text="Guess the Number", font=("Arial", 18))
+        self.title.pack(pady=10)
+
+        self.info = tk.Label(root, text="Select difficulty to start")
+        self.info.pack()
+
+        self.score_label = tk.Label(root, text=f"High Score: {self.high_score}")
+        self.score_label.pack(pady=5)
+
+        # Difficulty Buttons
+        frame = tk.Frame(root)
+        frame.pack(pady=10)
+
+        tk.Button(frame, text="Easy", command=lambda: self.start_game(50, 10)).grid(row=0, column=0, padx=5)
+        tk.Button(frame, text="Medium", command=lambda: self.start_game(100, 7)).grid(row=0, column=1, padx=5)
+        tk.Button(frame, text="Hard", command=lambda: self.start_game(200, 5)).grid(row=0, column=2, padx=5)
+
+        # Entry
+        self.entry = tk.Entry(root)
+        self.entry.pack(pady=10)
+
+        # Submit Button
+        self.submit_btn = tk.Button(root, text="Submit Guess", command=self.check_guess, state=tk.DISABLED)
+        self.submit_btn.pack()
+
+        # Hint Label
+        self.hint = tk.Label(root, text="", font=("Arial", 12))
+        self.hint.pack(pady=10)
+
+        # Attempts Label
+        self.attempts_label = tk.Label(root, text="")
+        self.attempts_label.pack()
+
+    def start_game(self, max_num, attempts):
+        self.max_num = max_num
+        self.attempts = attempts
+        self.target = random.randint(1, max_num)
+        self.start_time = time.time()
+        self.current_attempt = 1
+
+        self.info.config(text=f"Guess between 1 and {max_num}")
+        self.attempts_label.config(text=f"Attempts left: {self.attempts}")
+        self.hint.config(text="Game started!")
+
+        self.submit_btn.config(state=tk.NORMAL)
+
+    def check_guess(self):
+        try:
+            guess = int(self.entry.get())
+        except:
+            messagebox.showerror("Error", "Enter a valid number")
+            return
+
+        diff = abs(guess - self.target)
+
+        if guess == self.target:
+            time_taken = round(time.time() - self.start_time, 2)
+            score = (self.attempts - self.current_attempt + 1) * 10
+
+            messagebox.showinfo("Success", f"You won!\nTime: {time_taken}s\nScore: {score}")
+
+            if score > self.high_score:
+                save_high_score(score)
+                messagebox.showinfo("New Record", "New High Score!")
+
+            self.submit_btn.config(state=tk.DISABLED)
+            return
+
+        elif diff <= 3:
+            self.hint.config(text="Very close!")
+        elif guess < self.target:
+            self.hint.config(text="Too low!")
+        else:
+            self.hint.config(text="Too high!")
+
+        self.current_attempt += 1
+        remaining = self.attempts - self.current_attempt + 1
+        self.attempts_label.config(text=f"Attempts left: {remaining}")
+
+        if remaining <= 0:
+            messagebox.showinfo("Game Over", f"Number was {self.target}")
+            self.submit_btn.config(state=tk.DISABLED)
+
+
+# -------- Run App --------
+root = tk.Tk()
+app = GuessGame(root)
+root.mainloop()
